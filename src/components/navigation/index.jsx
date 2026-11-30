@@ -1,151 +1,156 @@
-import { useState, useEffect } from 'react'
+import React, { useState, useEffect } from 'react'
 import '../../styles/navigation.scss'
 import Logo from '../../static/logo.svg'
-import { Link } from 'react-scroll'
 
-const Burger = () => {
-    return (
-        <div className='burger'>
-            <div></div>
-            <div></div>
-            <div></div>
-        </div>
-    )
-}
-
-const Exit = () => {
-    return (
-        <div className='exit'>
-            <div id='mdiv'>
-                <div className='mdiv'>
-                    <div className='md'></div>
-                </div>
-            </div>
-        </div>
-    )
-}
+const NAV_ITEMS = [
+  { id: 'about', label: 'About' },
+  { id: 'experience', label: 'Experience' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'contact', label: 'Contact' },
+]
 
 const Navigation = () => {
-    const [toggleMenu, setToggleMenu] = useState(false)
-    const [screenWidth, setScreenWidth] = useState(window.innerWidth)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [activeId, setActiveId] = useState('')
+  const [scrolled, setScrolled] = useState(false)
 
-    const toggleNav = () => {
-        setToggleMenu(!toggleMenu)
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 12)
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  useEffect(() => {
+    const sections = NAV_ITEMS.map((item) => document.getElementById(item.id)).filter(Boolean)
+    if (!sections.length || typeof IntersectionObserver === 'undefined') return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)
+        if (visible.length > 0) {
+          setActiveId(visible[0].target.id)
+        }
+      },
+      {
+        rootMargin: '-25% 0px -55% 0px',
+        threshold: [0, 0.25, 0.5],
+      }
+    )
+
+    sections.forEach((section) => observer.observe(section))
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    if (!menuOpen) return
+
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    const onResize = () => {
+      if (window.innerWidth >= 768) setMenuOpen(false)
     }
 
-    useEffect(() => {
-        const changeWidth = () => {
-            setScreenWidth(window.innerWidth)
-        }
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('resize', onResize)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('resize', onResize)
+    }
+  }, [menuOpen])
 
-        window.addEventListener('resize', changeWidth)
+  const closeMenu = () => setMenuOpen(false)
 
-        return () => {
-            window.removeEventListener('resize', changeWidth)
-        }
-    }, [])
+  return (
+    <header className={`site-header${scrolled ? ' site-header--scrolled' : ''}`}>
+      <div className="page-container site-header__inner">
+        <a
+          href="#landing"
+          className="site-logo"
+          aria-label="Gio Divino home"
+          onClick={() => {
+            setActiveId('')
+            closeMenu()
+          }}
+        >
+          <img src={Logo} alt="" width="38" height="38" />
+        </a>
 
-    return (
-        <div id='navigation'>
-            {(screenWidth > 700) && 
-                <Link 
-                    className='logo' 
-                    to='landing'
-                    smooth={true}
-                    duration={1000}
-                    offset={-70}
-                    onClick={toggleNav}
-                >
-                    <img src={Logo} />
-                </Link>
-            }
-            {(screenWidth > 700 || toggleMenu) && 
-                <nav className='navbar'>
-                    {screenWidth < 700 &&
-                    <ul className='logo-container'>
-                        <li className='nav-item'>
-                            <Link 
-                                className='logo' 
-                                to='landing' 
-                                smooth={true}
-                                duration={1000}
-                                offset={-70}
-                                onClick={toggleNav}
-                            >
-                                <img src={Logo} />
-                            </Link>
-                        </li>
-                    </ul>}
-                    <ul>
-                        <li className='nav-item'>
-                            <Link 
-                                className='nav-link' 
-                                to='about'
-                                activeClass='active' 
-                                smooth={true} 
-                                duration={1000} 
-                                offset={-50}
-                                spy={true}
-                                onClick={toggleNav}
-                            >
-                                About
-                            </Link>
-                        </li>
-                    </ul>
-                    <ul>
-                        <li className='nav-item'>
-                            <Link 
-                                className='nav-link' 
-                                to='experience' 
-                                onClick={toggleNav}
-                                activeClass='active' 
-                                smooth={true}
-                                offset={-50}
-                                spy={true}
-                                duration={1000} 
-                            >
-                                Experience
-                            </Link>
-                        </li>
-                    </ul>
-                    <ul>
-                        <li className='nav-item'>
-                            <Link 
-                                className='nav-link' 
-                                to='projects'
-                                activeClass='active' 
-                                smooth={true} 
-                                duration={1000}
-                                offset={-50}
-                                spy={true}
-                                onClick={toggleNav}
-                            >
-                                Projects
-                            </Link>
-                        </li>
-                    </ul>
-                    <ul>
-                        <li className='nav-item'>
-                            <Link 
-                                className='nav-link' 
-                                to='contact'
-                                activeClass='active' 
-                                smooth={true} 
-                                duration={1000}
-                                spy={true}
-                                offset={-90}
-                                onClick={toggleNav}
-                            >
-                                Contact
-                            </Link>
-                        </li>
-                    </ul>
-                </nav>
-            }
-            {!toggleMenu && (<a onClick={toggleNav}><Burger /></a>)}
-            {toggleMenu && (<a onClick={toggleNav}><Exit /></a>)}
-        </div>
-    )
+        <nav className="site-nav" aria-label="Primary">
+          <ul className="site-nav__list">
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeId === item.id
+              return (
+                <li key={item.id}>
+                  <a
+                    href={`#${item.id}`}
+                    className={`site-nav__link${isActive ? ' is-active' : ''}`}
+                    aria-current={isActive ? 'location' : undefined}
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
+
+        <button
+          type="button"
+          className="nav-toggle"
+          aria-expanded={menuOpen}
+          aria-controls="mobile-nav"
+          aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          onClick={() => setMenuOpen((prev) => !prev)}
+        >
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true">
+            {menuOpen ? (
+              <path
+                d="M5 5L17 17M17 5L5 17"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            ) : (
+              <path
+                d="M3 6H19M3 11H19M3 16H19"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            )}
+          </svg>
+        </button>
+      </div>
+
+      {menuOpen && (
+        <nav id="mobile-nav" className="mobile-nav" aria-label="Mobile navigation">
+          <ul className="page-container mobile-nav__list">
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeId === item.id
+              return (
+                <li key={item.id}>
+                  <a
+                    href={`#${item.id}`}
+                    className={`mobile-nav__link${isActive ? ' is-active' : ''}`}
+                    aria-current={isActive ? 'location' : undefined}
+                    onClick={closeMenu}
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
+      )}
+    </header>
+  )
 }
 
 export default Navigation

@@ -1,43 +1,51 @@
-import { useState } from 'react'
+import React, { useState } from 'react'
 import '../../styles/experience.scss'
 import { Companies } from './ExperienceObjects.js'
 import Cards from './Cards'
 
 const Experience = () => {
-    const [org, setOrg] = useState(0)
+  const [activeIndex, setActiveIndex] = useState(0)
+  const activeCompany = Companies[activeIndex]
 
-    const changeOrg = (key) => {
-        setOrg(key)
-    }
+  return (
+    <section id="experience" className="section experience">
+      <div className="page-container">
+        <h2 className="section-title">Experience</h2>
 
-    return (
-        <div id='experience'>
-            <div className='container'>
-                <div data-aos='fade-right' className='title'><h2>Experience</h2></div>
-                <div className='experience-info'>
-                    <div data-aos='fade-right' className='selection'>
-                        <ul>
-                            {
-                                Companies.map((company, index) => {
-                                    return (
-                                        (org == index) ? 
-                                            <li onClick={() => changeOrg(index)} key={index} className='chosen'>{company.company}</li>
-                                            :
-                                            <li onClick={() => changeOrg(index)} key={index} >{company.company}</li>
-                                    )
-                                })
-                            }
-                        </ul>
-                    </div>
-                    {
-                        Companies.map((company, index) => {
-                            return (org == index) && <Cards key={index} value={company} />
-                        })
-                    }
-                </div>
-            </div>
+        <div className="experience__layout">
+          <div
+            className="experience__tabs"
+            role="tablist"
+            aria-label="Companies"
+          >
+            {Companies.map((company, index) => {
+              const isSelected = activeIndex === index
+              return (
+                <button
+                  key={company.company}
+                  type="button"
+                  role="tab"
+                  id={`exp-tab-${index}`}
+                  aria-selected={isSelected}
+                  aria-controls={`exp-panel-${index}`}
+                  className={`experience__tab${isSelected ? ' is-selected' : ''}`}
+                  onClick={() => setActiveIndex(index)}
+                >
+                  {company.company}
+                </button>
+              )
+            })}
+          </div>
+
+          <Cards
+            company={activeCompany}
+            panelId={`exp-panel-${activeIndex}`}
+            tabId={`exp-tab-${activeIndex}`}
+          />
         </div>
-    )
+      </div>
+    </section>
+  )
 }
 
 export default Experience

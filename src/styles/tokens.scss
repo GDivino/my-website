@@ -1,0 +1,35 @@
+:root {
+  /* Color palette */
+  --surface: #F7F8FC;
+  --surface-subtle: #EEF0F9;
+  --surface-card: #FFFFFF;
+  --ink: #161824;
+  --ink-muted: #555A70;
+  --accent: #3B1FA8;
+  --accent-hover: #2E1787;
+  --accent-soft: #E8E6FA;
+  --border: #DCDFF0;
+
+  /* Typography */
+  --font-display: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-body: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Fluid type scale */
+  --text-hero: clamp(2.6rem, 5.2vw, 4.15rem);
+  --text-tagline: clamp(1.25rem, 2.2vw, 1.7rem);
+  --text-h2: clamp(1.75rem, 3vw, 2.35rem);
+  --text-h3: clamp(1.18rem, 1.5vw, 1.38rem);
+  --text-body: 1rem;
+  --text-sm: 0.875rem;
+
+  /* Layout & spacing */
+  --container-max: 1120px;
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+  --nav-height: 68px;
+  --space-section: clamp(4.25rem, 8.5vw, 7rem);
+
+  /* Shape */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+}

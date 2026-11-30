@@ -1,386 +1,114 @@
-@import './index.scss';
-
-#landing {
-    width: 100vw;
-    min-height: 100vh;
-    overflow: hidden;
-
-    .container {
-        display: flex;
-        flex-direction: row;
-        align-items: flex-start;
-        justify-content: space-around;
-        margin-inline: auto;
-        margin-block: 10vh;
-        width: 90%;
-        z-index: 2;
-    }
-
-    a {
-        z-index: 2;
-        align-self: flex-end;
-        pointer-events: none;
-    
-        .button {
-            position: relative;
-            z-index: 2;
-            margin: 0 0 10px 1%;
-            font-family: $regular-400;
-            color: $blue;
-            font-size: 24px;
-            width: 230px;
-            height: 80px;
-            border: solid 5px $blue;
-            border-radius: 10px;
-            cursor: pointer;
-            pointer-events: all;
-            background-color: $white;
-
-            // background: linear-gradient(to right, $light-purple 50%, transparent 50%);
-            // background-size: 200% 100%;
-            // background-position: right bottom;
-            // transition: all .25s ease-out!important;
-        }
-
-        .button:hover {
-            background-color: $light-purple
-        }
-    }
+.landing {
+  padding-block: clamp(2.5rem, 6vw, 5.5rem) clamp(3.5rem, 7vw, 6rem);
 }
 
-.landing-info {
-    z-index: 2;
-    pointer-events: none;
-    width: 60%;
-    max-width: 518px;
-
-    .greeting, .name, .short-desc, .long-desc {
-        margin: 0 0 10px 0;
-    }
-
-    .greeting {
-        font-family: $regular-400;
-        font-weight: 400;
-        font-size: 1.5rem;
-        color: $black;
-    }
-
-    .name {
-        font-family: $regular-400;
-        font-weight: 400;
-        font-size: 6rem;
-        color: $blue;
-    }
-
-    .short-desc {
-        margin-bottom: 40px;
-        font-family: $regular-400;
-        font-weight: 400;
-        font-size: 3rem;
-        color: $black;
-    }
-
-    .long-desc {
-        font-family: $regular-400;
-        font-weight: 400;
-        font-size: 1.5rem;
-        color: $gray;
-        line-height: 32px;
-    }
+.landing__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  align-items: center;
+  gap: clamp(2.25rem, 5vw, 4.5rem);
+  min-height: min(640px, calc(100svh - var(--nav-height) - 6rem));
 }
 
-// Desktop media screens
-@media screen and (min-width: 1200px) {
-    #landing .container {
-        justify-content: space-evenly;
-    }
-
-    .landing-info {
-        .greeting {
-            font-size: 1.3rem;
-        }
-
-        .name {
-            font-size: 4.5rem;
-        }
-        
-        .short-desc {
-            font-size: 2.5rem;
-        }
-
-        .long-desc {
-            font-size: 1.3rem;
-        }
-    }
+.landing__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
-@media screen and (min-width: 1300px) {
-    #landing .container {
-        width: 80%;
-    }
-    #landing a .button {
-        transform: translateX(14%);
-    }
+.landing__greeting {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--accent);
 }
 
-@media screen and (min-width: 1400px) {
-    #landing a .button {
-        transform: translateX(18%);
-    }
+.landing__name {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-display);
+  font-size: var(--text-hero);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  color: var(--ink);
 }
 
-@media screen and (min-width: 1500px) {
-    #landing .container {
-        width: 70%;
-    }
-    #landing a .button {
-        transform: translateX(9%);
-    }
+.landing__tagline {
+  margin: 0 0 1.5rem;
+  font-family: var(--font-display);
+  font-size: var(--text-tagline);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--ink-muted);
 }
 
-@media screen and (min-width: 1600px) {
-    #landing a .button {
-        transform: translateX(-1%);
-    }
-
-    #landing .container {
-        width: 60%;
-    }
+.landing__desc {
+  margin: 0 0 2rem;
+  max-width: 52ch;
+  color: var(--ink-muted);
+  font-size: 1.02rem;
+  line-height: 1.7;
 }
 
-@media screen and(min-width: 1700px) {
-    #landing a .button {
-        transform: translateX(5%);
-    }
-
-    #landing .container {
-        width: 60%;
-    }
-
-    .landing-info {    
-        .greeting {
-            font-size: 1.5rem;
-        }
-    
-        .name {
-            font-size: 6rem;
-        }
-    
-        .short-desc {
-            font-size: 3rem;
-        }
-    
-        .long-desc {
-            font-size: 1.5rem;
-        }
-    }
+.landing__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.875rem;
 }
 
-@media screen and (min-width: 1900px) {
-    #landing a .button {
-        transform: translateX(12%);
-    }
+.landing__visual {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
 }
 
-@media screen and (min-height: 800px) {
-    #landing .container {
-        margin-top: 15vh;
-    }
+.hero-canvas-frame {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  aspect-ratio: 1 / 1;
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  user-select: none;
+  touch-action: pan-y;
 }
 
-@media screen and (min-height: 1000px) {
-    #landing {
-        min-height: 70vh;
-    }
-
-    #landing .container {
-        margin-top: 15%;
-    }
+.hero-canvas-frame canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
-@media screen and (min-height: 1050px) {
-    #landing {
-        min-height: 77vh;
-    }
-    
-    #landing .container {
-        margin-top: 11%;
-    }
+.hero-canvas-hint {
+  position: absolute;
+  left: 1rem;
+  bottom: 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  pointer-events: none;
+  background-color: rgba(247, 248, 252, 0.82);
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
 }
 
-@media screen and (width: 1280px) and (height: 605px) {
-    #landing .container {
-        margin-top: 13vh;
-    }
-}
+@media (max-width: 899px) {
+  .landing__grid {
+    grid-template-columns: 1fr;
+    min-height: auto;
+    gap: 2.5rem;
+  }
 
-@media screen and (width: 1440px) and (min-height: 1000px) {
-    #landing .container {
-        margin-top: 17%;
-    }
-}
+  .landing__visual {
+    justify-content: flex-start;
+  }
 
-@media screen and (width: 1920px) and (min-height: 1000px) {
-    #landing .container {
-        margin-top: 7%;
-    }
-}
-
-@media screen and (width: 1920px) and (min-height: 1050px) {
-    #landing .container {
-        margin-top: 10%;
-    }
-}
-
-@media screen and (width: 1920px) and (min-height: 1300px) {
-    #landing .container {
-        margin-top: 15%;
-    }
-}
-
-
-// Tablet screens
-@media screen and (max-width: 1000px) {
-    .landing-info {
-        .greeting {
-            font-size: 1.3rem;
-        }
-
-        .name {
-            font-size: 4.5rem;
-        }
-        
-        .short-desc {
-            font-size: 2.5rem;
-        }
-
-        .long-desc {
-            font-size: 1.3rem;
-        }
-    }
-
-    #landing a .button {
-        width: 190px;
-    }
-}
-
-@media screen and(max-width: 900px) {
-    #landing .container {
-        justify-content: space-between;
-    }
-}
-
-@media screen and (max-width: 799px) {
-    #landing .container {
-        margin-top: 20%;
-    }
-}
-
-@media screen and (max-width: 700px) and (max-height: 1000px) {
-    #landing .container {
-        display: block;
-        position: static;
-        width: 87%;
-        margin-top: 26%;
-    }
-
-    #landing a .button {
-        display: none;
-    }
-
-    .landing-info {
-        width: 92%;
-    }
-}
-
-@media screen and (max-height: 700px) {
-    #landing .container {
-        margin-top: 5%;
-    }
-}
-
-@media screen and (width: 1024px) and (max-height: 600px) {
-    .landing-info {
-        .greeting {
-            font-size: 1.3rem;
-        }
-
-        .name {
-            font-size: 4.5rem;
-        }
-        
-        .short-desc {
-            font-size: 2.5rem;
-        }
-
-        .long-desc {
-            font-size: 1.3rem;
-        }
-    }
-
-    #landing a .button {
-        transform: translateX(5%);
-    }
-}
-
-@media screen and (min-width: 768px) and (max-width: 800px) and (min-height: 1200px) {
-    #landing {
-        min-height: 70vh;
-    }
-
-    #landing .container {
-        margin-top: 40%;
-    }
-}
-
-@media screen and (min-width: 768px) and (max-width: 800px) and (min-height: 1300px) {
-    #landing .container {
-        margin-top: 30%;
-    }
-}
-
-
-// Mobile screens
-@media screen and (max-width: 500px) {
-    #landing {
-        min-height: 70vh;
-    }
-
-    .landing-info {
-        .greeting {
-            font-size: 1.2rem;
-        }
-
-        .name {
-            font-size: 3.9rem;
-        }
-        
-        .short-desc {
-            font-size: 2rem;
-        }
-
-        .long-desc {
-            font-size: 1.2rem;
-        }
-    }
-}
-
-@media screen and (max-width: 400px) {
-    .landing-info {
-        .greeting {
-            font-size: 1.2rem;
-        }
-
-        .name {
-            font-size: 4rem;
-        }
-        
-        .short-desc {
-            font-size: 2rem;
-        }
-
-        .long-desc {
-            font-size: 1.2rem;
-        }
-    }
+  .hero-canvas-frame {
+    max-width: 380px;
+  }
 }

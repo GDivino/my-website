@@ -1,99 +1,85 @@
+import React from 'react'
 import '../../styles/contact.scss'
-import { TextField, ThemeProvider, styled, Button } from '@mui/material'
-import { default as  createMuiTheme } from '@mui/material/styles/createMuiStrictModeTheme'
-
-const THEME = createMuiTheme({
-    typography: {
-        'fontFamily': `'Lexend Deca', 'sans-serif'`,
-        'fontSize': 13,
-        'fontWeight': 400,
-        
-        button: {
-            textTransform: 'none'
-        }
-    },
-})
-
-const CustomizedTextField = styled(TextField)({
-    '& label.Mui-focused': {
-        color: '#4120A9'
-    },
-
-    '& .MuiInput-underline:after': {
-        borderBottomColor: '#4120A9'
-    },
-
-    '& .MuiOutlinedInput-root': {
-        '& fieldset': {
-            borderColor: '#black'
-        },
-
-        '&.Mui-focused fieldset': {
-            fontWeight: 300,
-            borderColor: '#4120A9',
-        },
-    }
-})
 
 const Contact = () => {
-    return (
-        <div id='contact'>
-            <div className='container'>
-                <h2 data-aos='fade-right' className='title'>Contact Me</h2>
-                <p data-aos='fade-left' className='desc'>I offer DevOps engineering services. Let me know if you want to collaborate on something! 😊<br/><br/>Send me an email through the form below.</p>
-                <ThemeProvider theme={THEME}>
-                    <form data-aos='fade-right' action='https://formsubmit.co/77dad057a76794f5a701327436e6e08f' method='POST' className='form'>
-                        <h3>Let's get in touch</h3>
-                        <p>Reach out to me regarding job opportunities, tech work, or even a simple coffee chat if you'd like!</p>
-                        <CustomizedTextField
-                            type='email'
-                            name='email'
-                            id="outlined-basic" 
-                            label="Email" 
-                            variant="outlined"
-                            required
-                            margin='normal'
-                        />
-                        <CustomizedTextField 
-                            type='text'
-                            name='name'
-                            id="outlined-basic" 
-                            label="Name" 
-                            variant="outlined"
-                            required
-                            margin='normal'
-                        />
-                        <CustomizedTextField
-                            type='text'
-                            name='subject'
-                            id="outlined-basic" 
-                            label="Subject" 
-                            variant="outlined"
-                            margin='normal'
-                        />
-                        <CustomizedTextField 
-                            type='text'
-                            name='message'
-                            id="outlined-basic" 
-                            label="Message" 
-                            variant="outlined"
-                            required
-                            margin='normal'
-                            multiline
-                            minRows={10}
-                        />
-                        <Button 
-                            type='submit'
-                            variant='contained'
-                            className='button'
-                        >
-                            Send
-                        </Button>
-                    </form>
-                </ThemeProvider>
-            </div>
+  return (
+    <section id="contact" className="section contact">
+      <div className="page-container contact__grid">
+        <div className="contact__intro">
+          <h2 className="section-title">Contact Me</h2>
+          <p className="contact__lead">
+            I offer DevOps engineering services. Let me know if you want to collaborate on
+            something!
+          </p>
+          <p className="contact__note">
+            Reach out regarding job opportunities, infrastructure or platform work, or a simple
+            coffee chat. Send me an email through the form and I&apos;ll get back to you.
+          </p>
         </div>
-    )
+
+        <form
+          action="https://formsubmit.co/77dad057a76794f5a701327436e6e08f"
+          method="POST"
+          className="contact-form"
+        >
+          <h3 className="contact-form__title">Let&apos;s get in touch</h3>
+
+          <div className="contact-form__row">
+            <div className="contact-form__field">
+              <label htmlFor="contact-email">Email</label>
+              <input
+                id="contact-email"
+                type="email"
+                name="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                required
+              />
+            </div>
+
+            <div className="contact-form__field">
+              <label htmlFor="contact-name">Name</label>
+              <input
+                id="contact-name"
+                type="text"
+                name="name"
+                autoComplete="name"
+                placeholder="Your name"
+                required
+              />
+            </div>
+          </div>
+
+          <div className="contact-form__field">
+            <label htmlFor="contact-subject">Subject</label>
+            <input
+              id="contact-subject"
+              type="text"
+              name="subject"
+              placeholder="What are we working on?"
+            />
+          </div>
+
+          <div className="contact-form__field">
+            <label htmlFor="contact-message">Message</label>
+            <textarea
+              id="contact-message"
+              name="message"
+              rows={6}
+              placeholder="Tell me about your project or opportunity..."
+              required
+            />
+          </div>
+
+          <div className="contact-form__actions">
+            <button type="submit" className="btn btn-primary">
+              Send message
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+  )
 }
 
 export default Contact

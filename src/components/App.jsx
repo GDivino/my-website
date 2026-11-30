@@ -1,26 +1,40 @@
-import React, { useEffect } from 'react'
-import Landing  from '../components/landing/index'
-import About from '../components/about/index'
-import Experience from '../components/experience/index'
-import Projects from '../components/projects/index'
-import Navigation from '../components/navigation/index'
-import Contact from '../components/contact/index'
-import Aos from 'aos'
-import 'aos/dist/aos.css'
+import React from 'react'
+import Navigation from './navigation'
+import Landing from './landing'
+import About from './about'
+import Experience from './experience'
+import Projects from './projects'
+import Contact from './contact'
 
 const App = () => {
-  useEffect(() => {
-    Aos.init({duration: 600})
-  }, [])
-
   return (
-    <div className='app'>
+    <div className="app">
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
       <Navigation />
-      <Landing />
-      <About />
-      <Experience />
-      <Projects />
-      <Contact />
+      <main id="main-content">
+        <Landing />
+        <About />
+        <Experience />
+        <Projects />
+        <Contact />
+      </main>
+      <footer className="site-footer">
+        <div className="page-container site-footer__inner">
+          <span>Gio Divino, Manila</span>
+          <div className="site-footer__links">
+            <a
+              href="https://github.com/GDivino"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub
+            </a>
+            <a href="#landing">Back to top</a>
+          </div>
+        </div>
+      </footer>
     </div>
   )
 }
