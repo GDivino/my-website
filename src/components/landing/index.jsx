@@ -49,7 +49,7 @@ const Landing = () => {
                     <p className='greeting'>Hi my name is</p>
                     <h1 className='name'>Gio Divino.</h1>
                     <h4 className='short-desc'>I make Software Delivery a breeze</h4>
-                    <p className='long-desc'>I am a Manila-based Platform Engineer building and delivering technology towards sustainable economic impact. Currently, I automate and streamline tech ops in Fintech.</p>
+                    <p className='long-desc'>I am a Manila-based Platform Engineer with a fascination for the bigger picture. Currently, I love seeing how things connect, and how bits and pieces make up a whole system. I strongly believe tech should be used to make our lives easier, and this is the impact I aim to make as an engineer.</p>
                 </div>
             </div>
         </div>
