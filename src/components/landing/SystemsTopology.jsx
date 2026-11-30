@@ -8,8 +8,8 @@ const NODES = [
   { id: 4, label: 'AWS', x: 0.84, y: 0.36, z: -0.32, r: 6.2 },
   { id: 5, label: 'GCP', x: -0.76, y: 0.48, z: -0.36, r: 6.0 },
   { id: 6, label: 'Docker', x: 0.22, y: 0.78, z: 0.46, r: 6.0 },
-  { id: 7, label: 'IAM', x: -0.28, y: 0.24, z: 0.84, r: 5.8 },
-  { id: 8, label: 'Observability', x: 0.36, y: -0.18, z: -0.84, r: 5.8 },
+  { id: 7, label: 'IAM', x: -0.34, y: 0.28, z: 0.84, r: 5.8 },
+  { id: 8, label: 'Observability', x: 0.48, y: -0.56, z: -0.76, r: 5.8 },
 ]
 
 const EDGES = [
@@ -344,19 +344,37 @@ const SystemsTopology = () => {
             : `rgba(59, 31, 168, ${depthFade.toFixed(3)})`
         ctx.fill()
 
-        // Crisp label
-        const labelAlpha = isHovered || isNeighbor || node.core ? 1 : depthFade * 0.85
-        ctx.font = `${isHovered || node.core ? '600' : '500'} ${
-          node.core ? 12 : 11
-        }px "IBM Plex Sans", sans-serif`
-        ctx.fillStyle =
-          isHovered || node.core
-            ? '#3B1FA8'
-            : `rgba(22, 24, 36, ${labelAlpha.toFixed(3)})`
-        ctx.textBaseline = 'middle'
-        const offsetX = node.x > width * 0.68 ? -(radius + 8) : radius + 8
-        ctx.textAlign = node.x > width * 0.68 ? 'right' : 'left'
-        ctx.fillText(node.label, node.x + offsetX, node.y)
+        // Crisp label (avoid overlap by placing core label below node and fading far-back labels)
+        const showLabel = node.core || isHovered || isNeighbor || node.z > -0.42
+        if (showLabel) {
+          const labelAlpha = isHovered || isNeighbor || node.core ? 1 : Math.max(0.45, depthFade * 0.9)
+          ctx.font = `${isHovered || node.core ? '600' : '500'} ${
+            node.core ? 12 : 11
+          }px "IBM Plex Sans", sans-serif`
+          ctx.textBaseline = 'middle'
+
+          let lx = node.x
+          let ly = node.y
+          if (node.core) {
+            ctx.textAlign = 'center'
+            ly = node.y + radius + 14
+          } else {
+            const onRight = node.x > width * 0.65
+            ctx.textAlign = onRight ? 'right' : 'left'
+            lx = node.x + (onRight ? -(radius + 8) : radius + 8)
+          }
+
+          // Subtle surface halo keeps labels legible over edges
+          ctx.lineWidth = 3.5
+          ctx.strokeStyle = 'rgba(238, 240, 249, 0.92)'
+          ctx.strokeText(node.label, lx, ly)
+
+          ctx.fillStyle =
+            isHovered || node.core
+              ? '#3B1FA8'
+              : `rgba(22, 24, 36, ${labelAlpha.toFixed(3)})`
+          ctx.fillText(node.label, lx, ly)
+        }
       })
     }
 
