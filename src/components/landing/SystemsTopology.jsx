@@ -25,6 +25,14 @@ const ADJACENCY = NODES.map((_, idx) =>
   EDGES.filter(([a, b]) => a === idx || b === idx).map(([a, b]) => (a === idx ? b : a))
 )
 
+const MAX_PITCH = 1.25
+const DRAG_SENSITIVITY = 0.0082
+const CLICK_TOLERANCE = 7
+const TOUCH_LOCK_THRESHOLD = 8
+const AUTO_ORBIT_DELAY_MS = 2400
+
+const clamp = (val, min, max) => Math.max(min, Math.min(max, val))
+
 const rotate3D = (p, rx, ry) => {
   const cosY = Math.cos(ry)
   const sinY = Math.sin(ry)
@@ -67,12 +75,28 @@ const SystemsTopology = () => {
     }
     resize()
 
-    // Rotation state (base auto-orbit + pointer tilt offset)
-    let autoAngleY = 0.42
-    let tiltX = 0.24
-    let tiltY = 0
-    let targetTiltX = 0.24
-    let targetTiltY = 0
+    // Core 3D orientation + inertia + subtle mouse hover parallax
+    let rotY = 0.42
+    let rotX = 0.24
+    let velY = 0
+    let velX = 0
+    let hoverOffsetX = 0
+    let hoverOffsetY = 0
+    let targetHoverX = 0
+    let targetHoverY = 0
+    let lastInteractionTime = -Infinity
+
+    // Pointer / drag state
+    let activePointerId = null
+    let activePointerType = null
+    let startX = 0
+    let startY = 0
+    let lastX = 0
+    let lastY = 0
+    let didDrag = false
+    // For touch: 'undecided' | 'drag' | 'scroll' so vertical page scrolling is never hijacked
+    let touchMode = 'undecided'
+
     let hoveredId = -1
     let pointerActive = false
     let pointerX = -999
@@ -139,6 +163,19 @@ const SystemsTopology = () => {
 
     let lastProjected = []
 
+    const findClosestNode = (x, y) => {
+      let closestId = 0
+      let minDist = Infinity
+      lastProjected.forEach((node) => {
+        const d = Math.hypot(node.x - x, node.y - y)
+        if (d < minDist) {
+          minDist = d
+          closestId = node.id
+        }
+      })
+      return closestId
+    }
+
     const draw = () => {
       ctx.clearRect(0, 0, width, height)
 
@@ -153,14 +190,34 @@ const SystemsTopology = () => {
         }
       }
 
+      const isActivelyDragging =
+        activePointerId !== null &&
+        (activePointerType !== 'touch' || touchMode === 'drag')
+
       if (!reducedMotion) {
-        autoAngleY += 0.0024
-        tiltX += (targetTiltX - tiltX) * 0.065
-        tiltY += (targetTiltY - tiltY) * 0.065
+        if (!isActivelyDragging) {
+          // Apply smooth rotational inertia after drag release
+          rotY += velY
+          rotX = clamp(rotX + velX, -MAX_PITCH, MAX_PITCH)
+          velY *= 0.93
+          velX *= 0.93
+          if (Math.abs(velY) < 0.0001) velY = 0
+          if (Math.abs(velX) < 0.0001) velX = 0
+
+          // Gently resume slow auto-orbit after idle delay
+          const idleMs = performance.now() - lastInteractionTime
+          if (idleMs > AUTO_ORBIT_DELAY_MS) {
+            const ramp = Math.min(1, (idleMs - AUTO_ORBIT_DELAY_MS) / 1400)
+            rotY += 0.0022 * ramp
+          }
+        }
+
+        hoverOffsetX += (targetHoverX - hoverOffsetX) * 0.07
+        hoverOffsetY += (targetHoverY - hoverOffsetY) * 0.07
       }
 
-      const rx = tiltX
-      const ry = autoAngleY + tiltY
+      const rx = clamp(rotX + hoverOffsetX, -MAX_PITCH, MAX_PITCH)
+      const ry = rotY + hoverOffsetY
 
       // Draw subtle 3D orbital rings
       orbitalRings.forEach((ring) => {
@@ -184,19 +241,29 @@ const SystemsTopology = () => {
       }))
       lastProjected = projected
 
-      // Update hovered node
+      // Update hovered node (prefer front-most node when hovering)
       hoveredId = -1
-      if (pointerActive) {
-        let bestDist = 28
+      if (pointerActive && !didDrag) {
+        let bestScore = Infinity
         projected.forEach((node) => {
           const dist = Math.hypot(node.x - pointerX, node.y - pointerY)
-          if (dist < bestDist) {
-            bestDist = dist
-            hoveredId = node.id
+          if (dist < 28) {
+            const score = dist - node.z * 6
+            if (score < bestScore) {
+              bestScore = score
+              hoveredId = node.id
+            }
           }
         })
       }
-      frame.style.cursor = hoveredId !== -1 ? 'pointer' : 'grab'
+
+      if (isActivelyDragging && didDrag) {
+        frame.style.cursor = 'grabbing'
+      } else if (hoveredId !== -1) {
+        frame.style.cursor = 'pointer'
+      } else {
+        frame.style.cursor = 'grab'
+      }
 
       // Draw edges
       EDGES.forEach(([aIdx, bIdx]) => {
@@ -226,7 +293,6 @@ const SystemsTopology = () => {
 
         if (pulse.t >= 1) {
           if (pulse.burst) {
-            // Optional single-hop cascade for deploy ripple
             if (pulse.cascade) {
               const nextTargets = (ADJACENCY[pulse.to] || []).filter(
                 (n) => n !== pulse.from
@@ -246,7 +312,6 @@ const SystemsTopology = () => {
             pulses.splice(i, 1)
             continue
           } else {
-            // Pick a connected next hop for ambient traffic
             const prev = pulse.from
             const curr = pulse.to
             const options = (ADJACENCY[curr] || []).filter((n) => n !== prev)
@@ -311,7 +376,7 @@ const SystemsTopology = () => {
         const isHovered = node.id === hoveredId
         const isNeighbor =
           hoveredId !== -1 && (ADJACENCY[hoveredId] || []).includes(node.id)
-        const depthFade = Math.max(0.45, Math.min(1, 0.76 + node.z * 0.3))
+        const depthFade = Math.max(0.42, Math.min(1, 0.74 + node.z * 0.32))
 
         // Outer halo for core or hovered node
         if (node.core || isHovered) {
@@ -344,10 +409,12 @@ const SystemsTopology = () => {
             : `rgba(59, 31, 168, ${depthFade.toFixed(3)})`
         ctx.fill()
 
-        // Crisp label (avoid overlap by placing core label below node and fading far-back labels)
-        const showLabel = node.core || isHovered || isNeighbor || node.z > -0.42
-        if (showLabel) {
-          const labelAlpha = isHovered || isNeighbor || node.core ? 1 : Math.max(0.45, depthFade * 0.9)
+        // Smooth depth-faded label so back nodes glide in legibly as you rotate them forward
+        const zVisibility = clamp((node.z + 0.48) / 0.55, 0, 1)
+        const labelAlpha =
+          isHovered || isNeighbor || node.core ? 1 : zVisibility * Math.max(0.5, depthFade * 0.92)
+
+        if (labelAlpha > 0.08) {
           ctx.font = `${isHovered || node.core ? '600' : '500'} ${
             node.core ? 12 : 11
           }px "IBM Plex Sans", sans-serif`
@@ -364,14 +431,13 @@ const SystemsTopology = () => {
             lx = node.x + (onRight ? -(radius + 8) : radius + 8)
           }
 
-          // Subtle surface halo keeps labels legible over edges
           ctx.lineWidth = 3.5
-          ctx.strokeStyle = 'rgba(238, 240, 249, 0.92)'
+          ctx.strokeStyle = `rgba(238, 240, 249, ${(labelAlpha * 0.92).toFixed(3)})`
           ctx.strokeText(node.label, lx, ly)
 
           ctx.fillStyle =
             isHovered || node.core
-              ? '#3B1FA8'
+              ? `rgba(59, 31, 168, ${labelAlpha.toFixed(3)})`
               : `rgba(22, 24, 36, ${labelAlpha.toFixed(3)})`
           ctx.fillText(node.label, lx, ly)
         }
@@ -389,44 +455,203 @@ const SystemsTopology = () => {
       }
     }
 
+    const resetPointerState = () => {
+      activePointerId = null
+      activePointerType = null
+      didDrag = false
+      touchMode = 'undecided'
+    }
+
+    const onPointerDown = (event) => {
+      // Only handle primary button for mouse
+      if (event.pointerType === 'mouse' && event.button !== 0) return
+
+      const rect = frame.getBoundingClientRect()
+      const x = event.clientX - rect.left
+      const y = event.clientY - rect.top
+
+      activePointerId = event.pointerId
+      activePointerType = event.pointerType
+      startX = x
+      startY = y
+      lastX = x
+      lastY = y
+      didDrag = false
+      touchMode = 'undecided'
+      velX = 0
+      velY = 0
+      pointerX = x
+      pointerY = y
+      pointerActive = event.pointerType !== 'touch'
+
+      // Capture immediately for mouse/pen so dragging outside the frame keeps rotating.
+      // For touch, NEVER capture on pointerdown so native vertical page scrolling works smoothly.
+      if (event.pointerType !== 'touch' && frame.setPointerCapture) {
+        try {
+          frame.setPointerCapture(event.pointerId)
+        } catch (_) {
+          // Ignore if capture is not supported
+        }
+      }
+    }
+
     const onPointerMove = (event) => {
       const rect = frame.getBoundingClientRect()
-      pointerX = event.clientX - rect.left
-      pointerY = event.clientY - rect.top
-      pointerActive = true
-      const nx = (pointerX / rect.width - 0.5) * 2
-      const ny = (pointerY / rect.height - 0.5) * 2
-      targetTiltY = nx * 0.65
-      targetTiltX = 0.24 - ny * 0.45
+      const x = event.clientX - rect.left
+      const y = event.clientY - rect.top
+
+      // Passive mouse hover parallax & node highlighting
+      if (activePointerId === null) {
+        if (event.pointerType !== 'touch') {
+          pointerX = x
+          pointerY = y
+          pointerActive = true
+          const nx = (x / rect.width - 0.5) * 2
+          const ny = (y / rect.height - 0.5) * 2
+          targetHoverY = -nx * 0.14
+          targetHoverX = -ny * 0.1
+        }
+        return
+      }
+
+      if (event.pointerId !== activePointerId) return
+
+      const totalDx = x - startX
+      const totalDy = y - startY
+      const dx = x - lastX
+      const dy = y - lastY
+      lastX = x
+      lastY = y
+
+      if (activePointerType === 'touch') {
+        if (touchMode === 'scroll') return
+
+        if (touchMode === 'undecided') {
+          const moved = Math.hypot(totalDx, totalDy)
+          if (moved < TOUCH_LOCK_THRESHOLD) return
+
+          // Lock into horizontal 3D rotation only on clear horizontal swipe;
+          // vertical gestures remain completely untouched for native page scroll.
+          if (Math.abs(totalDx) > Math.abs(totalDy) * 1.2) {
+            touchMode = 'drag'
+            didDrag = true
+            lastInteractionTime = performance.now()
+          } else {
+            touchMode = 'scroll'
+            return
+          }
+        }
+
+        // Rotate horizontally (and subtle pitch) while keeping vertical scroll unblocked
+        const deltaY = -dx * DRAG_SENSITIVITY * 1.15
+        const deltaX = -dy * DRAG_SENSITIVITY * 0.35
+        rotY += deltaY
+        rotX = clamp(rotX + deltaX, -MAX_PITCH, MAX_PITCH)
+        velY = deltaY * 0.85
+        velX = deltaX * 0.5
+        lastInteractionTime = performance.now()
+        if (reducedMotion) draw()
+        return
+      }
+
+      // Mouse / pen full 2-axis trackball rotation
+      if (!didDrag && Math.hypot(totalDx, totalDy) >= CLICK_TOLERANCE) {
+        didDrag = true
+        hoveredId = -1
+      }
+
+      if (didDrag) {
+        const deltaY = -dx * DRAG_SENSITIVITY
+        const deltaX = -dy * DRAG_SENSITIVITY
+        rotY += deltaY
+        rotX = clamp(rotX + deltaX, -MAX_PITCH, MAX_PITCH)
+        velY = deltaY * 0.85
+        velX = deltaX * 0.85
+        lastInteractionTime = performance.now()
+        if (reducedMotion) draw()
+      }
+    }
+
+    const onPointerUp = (event) => {
+      if (event.pointerId !== activePointerId) return
+
+      const rect = frame.getBoundingClientRect()
+      const x = event.clientX - rect.left
+      const y = event.clientY - rect.top
+
+      const wasClick =
+        !didDrag && (activePointerType !== 'touch' || touchMode === 'undecided')
+
+      if (activePointerType !== 'touch' && frame.hasPointerCapture?.(event.pointerId)) {
+        try {
+          frame.releasePointerCapture(event.pointerId)
+        } catch (_) {
+          // Ignore
+        }
+      }
+
+      if (wasClick) {
+        const closestId = findClosestNode(x, y)
+        triggerDeployRipple(closestId)
+        if (reducedMotion) draw()
+      } else if (didDrag) {
+        lastInteractionTime = performance.now()
+      }
+
+      resetPointerState()
+    }
+
+    const onPointerCancel = (event) => {
+      if (event.pointerId !== activePointerId) return
+      // Browser claimed the touch gesture for native vertical scrolling
+      velX = 0
+      velY = 0
+      resetPointerState()
     }
 
     const onPointerLeave = () => {
+      if (activePointerId !== null) return
       pointerActive = false
       hoveredId = -1
-      targetTiltX = 0.24
-      targetTiltY = 0
+      targetHoverX = 0
+      targetHoverY = 0
     }
 
-    const onClick = (event) => {
-      const rect = frame.getBoundingClientRect()
-      const cx = event.clientX - rect.left
-      const cy = event.clientY - rect.top
-      let closestId = 0
-      let minDist = Infinity
-      lastProjected.forEach((node) => {
-        const d = Math.hypot(node.x - cx, node.y - cy)
-        if (d < minDist) {
-          minDist = d
-          closestId = node.id
-        }
-      })
-      triggerDeployRipple(closestId)
-      if (reducedMotion) draw()
+    const onKeyDown = (event) => {
+      const stepAngle = 0.24
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault()
+        rotY += stepAngle
+        lastInteractionTime = performance.now()
+        if (reducedMotion) draw()
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault()
+        rotY -= stepAngle
+        lastInteractionTime = performance.now()
+        if (reducedMotion) draw()
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault()
+        rotX = clamp(rotX + stepAngle * 0.8, -MAX_PITCH, MAX_PITCH)
+        lastInteractionTime = performance.now()
+        if (reducedMotion) draw()
+      } else if (event.key === 'ArrowDown') {
+        event.preventDefault()
+        rotX = clamp(rotX - stepAngle * 0.8, -MAX_PITCH, MAX_PITCH)
+        lastInteractionTime = performance.now()
+        if (reducedMotion) draw()
+      } else if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault()
+        triggerDeployRipple(0)
+        if (reducedMotion) draw()
+      }
     }
 
+    frame.addEventListener('pointerdown', onPointerDown)
     frame.addEventListener('pointermove', onPointerMove)
+    frame.addEventListener('pointerup', onPointerUp)
+    frame.addEventListener('pointercancel', onPointerCancel)
     frame.addEventListener('pointerleave', onPointerLeave)
-    frame.addEventListener('click', onClick)
+    frame.addEventListener('keydown', onKeyDown)
 
     const resizeObserver =
       typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null
@@ -450,9 +675,12 @@ const SystemsTopology = () => {
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId)
+      frame.removeEventListener('pointerdown', onPointerDown)
       frame.removeEventListener('pointermove', onPointerMove)
+      frame.removeEventListener('pointerup', onPointerUp)
+      frame.removeEventListener('pointercancel', onPointerCancel)
       frame.removeEventListener('pointerleave', onPointerLeave)
-      frame.removeEventListener('click', onClick)
+      frame.removeEventListener('keydown', onKeyDown)
       if (resizeObserver) resizeObserver.disconnect()
       if (intersectionObserver) intersectionObserver.disconnect()
     }
@@ -462,12 +690,13 @@ const SystemsTopology = () => {
     <div
       ref={frameRef}
       className="hero-canvas-frame"
-      role="img"
-      aria-label="Interactive 3D systems topology showing connected platform engineering services. Move pointer to tilt and click a node to send a deployment pulse."
+      role="application"
+      tabIndex={0}
+      aria-label="Interactive 3D systems topology. Drag or use arrow keys to rotate and view back nodes; click or press Enter to pulse a node."
     >
       <canvas ref={canvasRef} />
       <span className="hero-canvas-hint" aria-hidden="true">
-        Click any node to pulse
+        Drag to rotate, click to pulse
       </span>
     </div>
   )
