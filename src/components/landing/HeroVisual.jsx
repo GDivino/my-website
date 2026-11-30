@@ -1,7 +1,8 @@
 import React from 'react'
+import SystemsTopology from './SystemsTopology'
 
 const HeroVisual = () => {
-  return <div className="hero-canvas-frame" aria-hidden="true" />
+  return <SystemsTopology />
 }
 
 export default HeroVisual
