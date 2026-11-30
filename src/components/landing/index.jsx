@@ -12,7 +12,7 @@ const Landing = () => {
           <p className="landing__tagline">I make Software Delivery a breeze.</p>
           <p className="landing__desc">
             I am a Manila-based Platform Engineer with a fascination for the bigger picture.
-            Currently, I love seeing how things connect, and how bits and pieces make up a whole
+            I love seeing how things connect, and how bits and pieces make up a whole
             system. I strongly believe tech should be used to make our lives easier, and this is
             the impact I aim to make as an engineer.
           </p>
